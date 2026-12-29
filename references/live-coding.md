@@ -1,33 +1,23 @@
-# Live Coding Pack (Execution-Driven 5-Stage Loop)
-
-## 1. 5-Stage Closed Execution Loop
-`1. Pin+RED(C) -> 2. DAG-Patch+GREEN(C) -> 3. 7V+Mutation(C') -> 4. Polish -> 5. Lock`
-1. **Pin+RED**: 1 probe batch (Hop-1 callers `rg -n -m 10 "\b<sym>\b"`, Hop-0 `[L-2,L+18]`, repo error idiom). Write/freeze executable oracle `C` and run unpatched -> MUST return non-zero `[RED]`.
-2. **DAG-Patch+GREEN**: Apply Prevention Ladder (`YAGNI -> Reuse -> Stdlib -> Guard Clause -> Delete>Add`) bottom-up (`Types -> Pure Core -> Adapters -> Callers -> Tests`). Static pre-flight per layer -> run `C` -> `exit 0` `[GREEN]`.
-3. **7V+Mutation**: Audit `d1` with 7 Vectors + Mutation Litmus; add adversarial regression `C'`; patch any `[BUG:v]` -> `C && C'` green (cap: 2 loops).
-4. **Polish**: `git diff -U0`; strip dead code, debug logs, scope drift; keep cognitive complexity <=12.
-5. **Lock**: Run `preflight && C && C' && <neighbor_tests>` -> `exit 0` `[LOCKED:GREEN]` + clean `git status --porcelain`.
-
-## 2. Blind-Oracle Guard & Static Pre-Flight
-- **Blind-Oracle Guard**: If unpatched `C` exits `0`, the test is a blind oracle. Rewrite `C` once so it genuinely fails on the target defect; 2nd blind exit `0` -> `[X]` abort & re-pin.
-- **Free Static Pre-Flight**: Run syntax/type/lint before runtime tests (does not consume hypothesis budget `k`):
-  `tsc --noEmit` | `python -m py_compile` / `ruff check` | `cargo check -q` | `go vet ./...` | `gcc -fsyntax-only`
-
-## 3. Zero-Fixture Asserts & Embodied State-Delta
-- **Pure-Core Isolation**: Extract math/parsing/rules into pure functions (0 I/O, 0 global mutation) for instant zero-fixture testing:
-  - Python: `python -c "from m import f; assert f(x) == y"`
-  - Node: `node -e "const {f}=require('./m'); if(f(x)!==y) process.exit(1)"`
-  - Rust/Go: `cargo test <t> -- --exact` | `go test -run ^TestX$ ./...`
-- **Embodied State-Delta (`dS = S_post - S_pre`)**: Verify real side effects beyond exit code: file exists + size/hash, bound port listening, DB read-after-write, HTTP status/payload, or DOM node + 0 console errors.
-- **Cleanup**: Always remove temp scripts/artifacts via `try-finally` or `trap`.
-
-## 4. 7-Vector Defect Audit & Mutation Litmus
-Audit every patch against all 7 vectors:
-1. `Bound`: `empty, 1, 0, -1, n-1, n, n+1, MAX_INT`, duplicate keys.
-2. `Null/UTF8/Num`: `null/NaN`, `""`, emoji/multi-byte graphemes, float/timezone drift.
-3. `Async/Race`: missing `await`, lock held across `await`, missing timeout/cancellation (`AbortSignal`/`context`).
-4. `Perf/Leak`: hidden `O(N^2)`, N+1 I/O in loop, unclosed handles/listeners.
-5. `Security Taint` (`Source -> Sink`): parameterized SQL (CWE-89), `shell=False` arg arrays (CWE-78), `.resolve().is_relative_to(base)` (CWE-22), escaping/CSP (CWE-79), SSRF private-IP block (CWE-918), safe deserializers (CWE-502).
-6. `Atomicity`: swallowed `catch`, lost error cause chain, partial mid-op write without transaction.
-7. `Blast-Radius`: mutated caller input arg, changed return/error contract breaking Hop-1 callers.
-- **Mutation Litmus**: Mentally or temporarily flip 1 operator/guard (`<` -> `<=`, drop null check). If `C+C'` stays `exit 0`, harden `C'` before locking.
+# Live Coding Pack
+## 1. Tiered 5-Stage Loop
+- **T0**: Skip on T0 (`SKILL.md` Fast-Path; bugfix still requires pre-patch fail).
+1. **Pin+RED (T1/T2)**: 1 probe (Hop-1 callers, `[L-2,L+18]`, error idiom); freeze `C`; unpatched MUST exit non-zero `[RED]`.
+2. **DAG-Patch+GREEN**: `YAGNI->Reuse->Stdlib->Guard->Delete>Add`, bottom-up (`Types->Core->Adapters->Callers->Tests`), preflight/layer -> `C` `exit 0` `[GREEN]`.
+3. **7V+Mutation**: 7V Audit + Mutation Gate (`T2`, or `T1` state/I/O/sec/concurrency); add `C'`; fix `[BUG:v]` -> `C+C'` green (cap 2).
+4-5. **Polish->Lock**: `git diff -U0` strip dead code/logs/drift (complexity <=12); fail-fast (`&&` POSIX / `-not $? -or $LASTEXITCODE` PS5.1) `preflight; C; C'; <neighbor_tests>` -> `SKILL.md` Lock-Gate `[GATE]` -> `[LOCKED:GREEN]` + 0 temp/scratch leaks in `git status --porcelain`.
+## 2. Blind-Oracle Guard & Pre-Flight
+- **Blind-Oracle Guard**: Unpatched `C` exits `0` = blind; rewrite once to fail on defect; 2nd `0` -> `[X]` abort & re-pin.
+- **Free Static Pre-Flight** (0 `k`): Syntax/type/lint check (`tsc`/`py_compile`/`ruff`/`cargo check`/`go vet`/`gcc -fsyntax-only`) before runtime tests.
+## 3. State-Delta & Cross-OS Hygiene
+- **Pure-Core Isolation**: Isolate math/parsing/rules (0 I/O, 0 globals) for instant 1-line asserts.
+- **Embodied State-Delta (`dS`)**: Verify post-state (file/hash, port, DB read/rollback or `[U:db]`, HTTP, DOM + 0 console errors) + round-trip (`NaN/null/BigInt/Date/TZ/-0/UTF-8`).
+- **Cross-OS/Anti-Flake**: `try-finally` close (no `trap`); ban `sleep()` & fixed ports (`:0`, no TOCTOU); `mkdtemp`, deadline polls, OS-safe paths. Stress Vector-3 (`-race`/TSAN or `3x`/`10x` if `<2s`).
+## 4. 7-Vector Defect Audit & Mutation Gate
+1. `Bound`: `empty,1,0,-1,n-1,n,n+1,MAX_INT`, dup keys.
+2. `Null/UTF8/Num`: `null/NaN`, `""`, graphemes, float/TZ drift.
+3. `Async/Race`: missing `await`, lock across `await`, missing timeout/`AbortSignal`/`context`.
+4. `Perf/Leak`: hidden `O(N^2)`, N+1 I/O, unclosed handles.
+5. `Security Taint` (`Source->Sink`): CWE-89/78/22/79/918/502 (param SQL, `shell=False`, `.resolve().is_relative_to(base)`, escape/CSP, SSRF private-IP block, safe deser).
+6. `Atomicity`: swallowed `catch`, lost cause, partial write sans tx.
+7. `Blast-Radius`: mutated caller arg, broken Hop-1 contract.
+- **Executed Mutation Gate (`T2`, `T1` state/I/O/sec/concurrency; exempt `T0`)**: Flip `1` (`T1`) or `2-3` batched (`T2`) `boundary/guard/effect` mutants; `C+C'` must turn `[RED]`; revert via pre-mutation snapshot (never blindly `git checkout`/`restore` a dirty tree); survivor -> harden `C'` unless `equiv`.

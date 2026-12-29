@@ -1,9 +1,7 @@
-# HREA Harness Adapter — DeepSeek Harness (`deepseek-chat` / `deepseek-reasoner` / OpenCode / Aider / Roo)
-
-Enforce **HREA** (`SKILL.md` or single-file `bundle.md`):
-- **KV-Cache Discipline**: Keep this header & `SKILL.md`/`bundle.md` prefix static across turns (maximizes DeepSeek prefix cache hits); compact finished stages to `[STATE: s|lock|cmd|status]`.
-- **Reasoner vs Chat Split**:
-  - `deepseek-reasoner`: Lead (Tri-Hypothesis `H1/H2/H3`, 4 Causal Gates, DAG, `simulator.md`) and blinded `Breaker` critique. Keep CoT strictly inside reasoning block; emit concise DSP wire only.
-  - `deepseek-chat`: Fast `rg` slicing, boilerplate patches, test execution, log triage.
-- **Single-Thread Virtual Debate**: If harness lacks subagent spawning, run sequential context-isolated passes `[LEAD] -> [BUILDER] -> [BREAKER (blinded)] -> [ARBITER]` and arbitrate via real shell `exit 0`.
-- **Grounding**: Never trust memory for flags/APIs/lines (`[U]`); verify via `rg` or shell `--help` / `exit 0` first.
+# HREA v2.1 Adapter — DeepSeek (`deepseek-chat` / `deepseek-reasoner` / OpenCode / Aider / Roo)
+Enforce **HREA v2.1** (`SKILL.md` or `bundle.md`). **T0 Override**: 0 ceremony on T0 (skip `[GATE]`, `[STATE]`, mutation gate, spooling `<=4KB` passing).
+- **KV-Cache**: Keep this header & `SKILL.md`/`bundle.md` static and append-only; compact finished T1/T2 stages to `[STATE]` at boundaries.
+- **Model Isolation**: Keep `deepseek-reasoner` (Lead, blinded `Breaker`; CoT inside reasoning block, DSP wire out) and `deepseek-chat` (grep/slicing/mechanical patches/tests) in separate threads—never mix in one history; escalate `chat` -> `reasoner` in a fresh thread after 1 valid `[DISPUTE]` or 2 post-preflight runtime failures.
+- **Operator API Config**: Keep `reasoning_content` across intra-turn tool calls and strip only at user-turn boundaries; set `max_tokens >= 8192` on `deepseek-reasoner`.
+- **Single-Thread Debate**: Ban post-hoc blinded roleplay; use stateless read-only CLI/API call OR Pre-Impl Adversarial Spec (`references/agent-debate.md`).
+- **Grounding**: Never trust memory for flags/APIs/lines (`[U]`); verify via `rg` or shell `--help` / `exit 0`.

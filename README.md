@@ -5,18 +5,18 @@
 
 Cross-harness agent skill for **Claude Code**, **Antigravity**, **OpenAI Codex**, and **DeepSeek Harness** (OpenCode, Aider, Roo, CLI/API).
 
-HREA uses progressive disclosure: an always-on 46-line kernel (`SKILL.md`, ~858 est. tokens) routes to six zero-overlap lazy packs (25–33 lines each) only when triggered.
+HREA v2.1 (evolved via 10-agent + 15-agent adversarial debates and grounded in EvalPlus HumanEval+) uses progressive disclosure: an always-on 33-line kernel (`SKILL.md`, ~701 est. tokens) routes to six zero-overlap lazy packs (12–23 lines each) only when triggered.
 
 ## Six Pillars
 
 | Pillar | Pack | What It Enforces |
 | :--- | :--- | :--- |
-| **Token Minimization** | [`references/token-budget.md`](references/token-budget.md) | Turn-folding, skeleton-first slicing (`<=30L`), exit-safe pipes (`<=20` error lines), `git diff -U0`, stage compaction `[STATE: ...]`, pointer-passing subagent briefs (`<=60 tok`), receipts (`<=30 tok`), and light/frontier model tiering. |
-| **Epistemic Guard** | [`references/epistemic-guard.md`](references/epistemic-guard.md) | Backward causal abduction (`G <= P_k <= Root`), tri-hypothesis falsification (`H1/H2/H3`), 4 causal gates, grounding precedence (`exit 0 > AST > Spec > Docs > Memory [U]`), `[SAME-SIG]` circuit breaker, and anti-sycophancy. |
-| **Live Execution Coding** | [`references/live-coding.md`](references/live-coding.md) | 5-stage loop (`Pin+RED -> Patch+GREEN -> 7V+Mutation -> Polish -> Lock`), blind-oracle guard, free static pre-flight, zero-fixture asserts, embodied state-delta (`dS`), and 7-vector security/edge audit. |
-| **Deterministic Simulator** | [`references/simulator.md`](references/simulator.md) | Pure `step(state, event, rng, clock)` micro-simulators with pinned `[SIM:seed]` covering differential oracle + shrinking, chaos fault-injection, conservation/invariant checks, and `N/10N/100N` scaling probes. |
-| **Adversarial Agent Debate** | [`references/agent-debate.md`](references/agent-debate.md) | Max 3 agents (`Lead`, `Builder`, blinded `Breaker`) with disjoint `board.tsv` line locks. `Breaker` never sees `Builder` CoT; disputes (`[DISPUTE]`/`[ADOPTED]`/`[REFUTED]`) are arbitrated by runtime `exit 0`, with Virtual Debate fallback for single-thread harnesses. |
-| **Anti-AI-Slop** | [`references/anti-slop.md`](references/anti-slop.md) | Strips speculative wrappers/bloat in code, bans generic SaaS UI clichés (gradient blobs, 3-card grids, emoji buttons), and cuts EN/VI LLM prose clichés with a mandatory 20–30% filler-reduction pass. |
+| **Token Minimization** | [`references/token-budget.md`](references/token-budget.md) | Turn-folding, skeleton-first slicing (`<=30L`), exit-safe log spooling (`<=20L & <=4KB`, `col<=200c`), append-only KV-prefix, call stop-losses, Cold-Cache ROI spawn gate, and pointer-passing briefs (`<=60 tok`). |
+| **Epistemic Guard** | [`references/epistemic-guard.md`](references/epistemic-guard.md) | Backward causal abduction, `H0/H1/H2/H3` pre-registered falsification, 4 causal gates, weakest-link chain, write-invalidation, installed-version gate, and evidence-monotonicity. |
+| **Live Execution Coding** | [`references/live-coding.md`](references/live-coding.md) | 5-stage loop (`Pin+RED -> Patch+GREEN -> 7V+Mutation -> Polish -> Lock`), blind-oracle guard, cross-OS/anti-flake hygiene, embodied state-delta + round-trip checks, and Executed Mutation Gate. |
+| **Deterministic Simulator** | [`references/simulator.md`](references/simulator.md) | Pure `step(state, event, rng, clock)` micro-simulators with `[SIM:seed]` covering differential/metamorphic fuzzing + `ddmin` shrinking, chaos fault-injection, invariants, scaling probes, and 5-boundary reality-gap handoff. |
+| **Adversarial Agent Debate** | [`references/agent-debate.md`](references/agent-debate.md) | Max 3 agents (`Lead`, `Builder`, blinded `Breaker`) with `file::sym` locks + `C_<ID>.txt` contracts, executable-probe-first disputes (1-round cap), runtime `exit 0` arbitration, and Pre-Impl Adversarial Spec fallback. |
+| **Anti-AI-Slop** | [`references/anti-slop.md`](references/anti-slop.md) | Strips speculative code bloat & `any` escapes, enforces framework-agnostic UI craft with headless `[U]` honesty, bans EN/VI syntactic slop tells, runs `Zero-Dead-Word Pass`, and strips HREA tags from user deliverables. |
 
 ## Quick Install
 
@@ -41,7 +41,7 @@ bash install.sh antigravity   # or: claude | codex | all
 ```
 
 ### DeepSeek Harness / Single-Prompt Agents
-Append [`adapters/DEEPSEEK.md`](adapters/DEEPSEEK.md) + [`bundle.md`](bundle.md) (single-file compiled bundle, 225 lines) into your system prompt or rules file. Keep the prefix static across turns for KV-cache hits.
+Append [`adapters/DEEPSEEK.md`](adapters/DEEPSEEK.md) + [`bundle.md`](bundle.md) (single-file compiled bundle, 128 lines / ~2,888 est. tokens) into your system prompt or rules file. Keep the prefix static across turns for KV-cache hits.
 
 Optional drop-in rule shims are provided in [`adapters/CLAUDE.md`](adapters/CLAUDE.md) and [`adapters/AGENTS.md`](adapters/AGENTS.md).
 
